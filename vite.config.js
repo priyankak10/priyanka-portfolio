@@ -5,28 +5,39 @@ import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
 const projectRoot = path.dirname(fileURLToPath(import.meta.url));
-const assetsDirectory = path.resolve(projectRoot, "public/assets");
+const resumeDirectory = path.resolve(projectRoot, "public/assets/resume");
 const resumeDataId = "virtual:resume-data";
 const resolvedResumeDataId = `\0${resumeDataId}`;
 
 const getResumeData = () => {
-  const assetFiles = readdirSync(assetsDirectory).filter((fileName) =>
-    statSync(path.join(assetsDirectory, fileName)).isFile(),
-  );
-  const assetNames = new Map(
-    assetFiles.map((fileName) => [fileName.toLowerCase(), fileName]),
-  );
-
-  return assetFiles
-    .filter(
-      (fileName) =>
-        path.extname(fileName).toLowerCase() === ".pdf" &&
-        /resume|cv/i.test(fileName),
-    )
-    .map((fileName) => {
+  const resumeFiles = readdirSync(resumeDirectory)
+    .filter((fileName) => {
+      const filePath = path.join(resumeDirectory, fileName);
+      return (
+        statSync(filePath).isFile() &&
+        [".pdf", ".doc", ".docx"].includes(
+          path.extname(fileName).toLowerCase(),
+        )
+      );
+    })
+    .reduce((groups, fileName) => {
+      const extension = path.extname(fileName).toLowerCase();
       const fileStem = path.basename(fileName, path.extname(fileName));
+      const key = fileStem.toLowerCase();
+      const group = groups.get(key) ?? { fileStem, files: [] };
+      group.files.push({
+        fileName,
+        extension,
+        modifiedAt: statSync(path.join(resumeDirectory, fileName)).mtime,
+      });
+      groups.set(key, group);
+      return groups;
+    }, new Map());
+
+  return [...resumeFiles.values()]
+    .map(({ fileStem, files }) => {
       const variant = fileStem
-        .replace(/^.*?resume(?:[_\s-]+)?/i, "")
+        .replace(/^.*?(?:resume|cv)(?:[_\s-]+)?/i, "")
         .replace(/[_-]+/g, " ")
         .trim();
       const variantTitle = {
@@ -34,31 +45,31 @@ const getResumeData = () => {
         ats: "ATS",
       }[variant.toLowerCase()] ??
         variant.replace(/\b\w/g, (letter) => letter.toUpperCase());
-      const title = variant ? `${variantTitle} Resume` : "Word Template Resume";
-      const downloads = [".pdf", ".doc", ".docx"].flatMap((extension) => {
-        const downloadName = assetNames.get(
-          `${fileStem}${extension}`.toLowerCase(),
-        );
-
-        if (!downloadName) return [];
-
-        return [
-          {
-            label: `Download ${extension.slice(1).toUpperCase()}`,
-            href: `/assets/${downloadName}`,
-          },
-        ];
-      });
+      const baseTitle = fileStem
+        .replace(/[_-]+/g, " ")
+        .replace(/\b\w/g, (letter) => letter.toUpperCase())
+        .replace(/\bAts\b/g, "ATS");
+      const title = /(?:resume|cv)/i.test(fileStem)
+        ? variant
+          ? `${variantTitle} Resume`
+          : "Word Template Resume"
+        : baseTitle;
+      const pdfFile = files.find((file) => file.extension === ".pdf");
+      const downloads = files.map(({ fileName, extension }) => ({
+        label: `Download ${extension.slice(1).toUpperCase()}`,
+        href: `/assets/resume/${fileName}`,
+      }));
+      const lastUpdated = new Date(
+        Math.max(...files.map((file) => file.modifiedAt.getTime())),
+      );
 
       return {
         title,
-        description: variant
-          ? `${variantTitle} resume format for recruiter review.`
-          : "A feature-rich format for recruiter review, with a polished layout and clearly grouped experience.",
-        previewUrl: `/assets/${fileName}`,
+        description: `${title} for recruiter review.`,
+        previewUrl: pdfFile ? `/assets/resume/${pdfFile.fileName}` : null,
         downloads,
         previewNote: "Preview opens the PDF version in-browser.",
-        lastUpdated: statSync(path.join(assetsDirectory, fileName)).mtime.toISOString(),
+        lastUpdated: lastUpdated.toISOString(),
       };
     })
     .sort(
@@ -78,12 +89,9 @@ const resumeDataPlugin = {
     return `export const resumes = ${JSON.stringify(getResumeData())};`;
   },
   configureServer(server) {
-    const onResumeAssetChange = (filePath) => {
+    const onResumeFileChange = (filePath) => {
       const resolvedPath = path.resolve(filePath);
-      if (
-        path.dirname(resolvedPath) !== assetsDirectory ||
-        !/resume|cv/i.test(path.basename(resolvedPath))
-      ) {
+      if (path.dirname(resolvedPath) !== resumeDirectory) {
         return;
       }
 
@@ -92,10 +100,10 @@ const resumeDataPlugin = {
       server.ws.send({ type: "full-reload" });
     };
 
-    server.watcher.add(assetsDirectory);
-    server.watcher.on("add", onResumeAssetChange);
-    server.watcher.on("change", onResumeAssetChange);
-    server.watcher.on("unlink", onResumeAssetChange);
+    server.watcher.add(resumeDirectory);
+    server.watcher.on("add", onResumeFileChange);
+    server.watcher.on("change", onResumeFileChange);
+    server.watcher.on("unlink", onResumeFileChange);
   },
 };
 

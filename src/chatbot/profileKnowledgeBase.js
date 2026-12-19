@@ -318,7 +318,7 @@ const buildKnowledgeBase = () => {
       content: resumes
         .map(
           (item) =>
-            `${item.title}: ${item.description} Preview: ${item.previewUrl}. Downloads: ${item.downloads
+            `${item.title}: ${item.description} ${item.previewUrl ? `Preview: ${item.previewUrl}. ` : ""}Downloads: ${item.downloads
               .map((download) => `${download.label} at ${download.href}`)
               .join(", ")}.`,
         )
@@ -326,7 +326,7 @@ const buildKnowledgeBase = () => {
       answer: resumes
         .map(
           (item) =>
-            `${item.title}: preview at ${item.previewUrl}; downloads: ${item.downloads
+            `${item.title}: ${item.previewUrl ? `preview at ${item.previewUrl}; ` : ""}downloads: ${item.downloads
               .map((download) => `${download.label} at ${download.href}`)
               .join(", ")}.`,
         )
