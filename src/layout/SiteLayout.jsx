@@ -29,10 +29,12 @@ import {
   useLocation,
 } from "react-router-dom";
 import { useTheme } from "@mui/material/styles";
+import ProfileChatbot from "../chatbot/ProfileChatbot";
 import { portfolioData } from "../data/portfolioData";
 
 const navItems = [
   { label: "Home", to: "/" },
+  { label: "Ask Priyanka", to: "/assistant" },
   { label: "Projects", to: "/projects" },
   { label: "Resume", to: "/resume" },
   { label: "Contact", to: "/contact" },
@@ -339,6 +341,8 @@ function SiteLayout({ children }) {
           </Box>
         </Toolbar>
       </AppBar>
+
+      <ProfileChatbot />
     </Box>
   );
 }
