@@ -10,14 +10,20 @@ import {
 import OpenInNewIcon from "@mui/icons-material/OpenInNew";
 import DownloadIcon from "@mui/icons-material/Download";
 import DescriptionIcon from "@mui/icons-material/Description";
-import { portfolioData } from "../data/portfolioData";
+import { resumes } from "virtual:resume-data";
 
 const resolveAssetUrl = (assetPath) =>
   `${import.meta.env.BASE_URL}${assetPath.replace(/^\//, "")}`;
 
-function ResumePage() {
-  const { resumes } = portfolioData;
+const formatUpdatedDate = (value) =>
+  new Intl.DateTimeFormat("en-IN", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(value));
 
+function ResumePage() {
   return (
     <Stack spacing={2}>
       <Paper elevation={0} sx={{ p: { xs: 2.5, sm: 4 }, borderRadius: 2 }}>
@@ -47,6 +53,9 @@ function ResumePage() {
                   <Typography variant="h6">{resume.title}</Typography>
                   <Typography variant="body2" color="text.secondary">
                     {resume.description}
+                  </Typography>
+                  <Typography variant="caption" color="text.secondary">
+                    Last updated {formatUpdatedDate(resume.lastUpdated)}
                   </Typography>
                 </Stack>
 

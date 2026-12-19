@@ -1,4 +1,5 @@
 import { getExperienceTimeline, portfolioData } from "../data/portfolioData";
+import { resumes } from "virtual:resume-data";
 
 const suggestionPrompts = [
   "What are Priyanka's core skills?",
@@ -142,7 +143,6 @@ const buildKnowledgeBase = () => {
     keyOwnership,
     education,
     awardsAndCertifications,
-    resumes,
     sidebar,
   } = portfolioData;
 
